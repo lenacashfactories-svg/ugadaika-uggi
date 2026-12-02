@@ -1,0 +1,34 @@
+name: Publish Uggi game
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Assemble verified game files
+        run: |
+          cat game-*.part > game.zip
+          echo '6113fcdfd1f9fe8602f11acdcab5e68388ae101b5d773de19b8c79cb8caaddab  game.zip' | sha256sum --check
+          unzip -q game.zip -d public
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+      - name: Publish game
+        id: deploy
+        uses: actions/deploy-pages@v4
